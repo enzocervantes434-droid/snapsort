@@ -4,175 +4,258 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SnapSort — Document Organizer</title>
+<title>SnapSort</title>
 <style>
 * { box-sizing: border-box; }
 body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #10131b;
-  color: #f4f5f8;
+  color: #f5f6fa;
 }
 header {
-  padding: 22px 7%;
-  border-bottom: 1px solid #292e3b;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  padding: 25px 7%;
+  border-bottom: 1px solid #272c38;
+  font-size: 25px;
+  font-weight: bold;
 }
-.logo { font-size: 24px; font-weight: 800; }
-.logo span { color: #8b7bff; }
-main { max-width: 1050px; margin: auto; padding: 42px 22px; }
-h1 { font-size: 36px; margin-bottom: 8px; }
-.sub { color: #969eaf; margin-bottom: 30px; }
+header span { color: #8b7cff; }
+main { max-width: 1050px; margin: 45px auto; padding: 0 22px; }
+h1 { font-size: 34px; margin-bottom: 8px; }
+.subtitle { color: #9299a8; margin-bottom: 30px; }
 .upload {
-  border: 2px dashed #555078;
-  border-radius: 18px;
-  padding: 35px 20px;
+  background: #191e2a;
+  border: 1px dashed #555d73;
+  border-radius: 15px;
+  padding: 35px;
   text-align: center;
-  background: #191d29;
-  margin-bottom: 32px;
+  margin-bottom: 25px;
 }
-.upload-icon { font-size: 38px; }
 button {
-  background: #8878ff;
+  background: #7967f5;
   color: white;
   border: 0;
-  border-radius: 10px;
   padding: 12px 18px;
-  font-weight: bold;
-  cursor: pointer;
-}
-button:hover { background: #7665ed; }
-input, select {
-  background: #202635;
-  border: 1px solid #353d50;
   border-radius: 9px;
-  color: white;
-  padding: 12px;
-  font-size: 14px;
+  cursor: pointer;
+  font-weight: bold;
 }
-#search { width: 100%; margin-bottom: 22px; }
-.section-title { margin: 30px 0 15px; }
+button:hover { opacity: .85; }
+.search {
+  width: 100%;
+  padding: 15px;
+  background: #191e2a;
+  border: 1px solid #303747;
+  color: white;
+  border-radius: 9px;
+  margin-bottom: 25px;
+  font-size: 15px;
+}
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(210px,1fr));
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
   gap: 15px;
 }
 .document {
   background: #191e2a;
-  border: 1px solid #2c3343;
-  border-radius: 14px;
-  padding: 18px;
+  border: 1px solid #2a3040;
+  border-radius: 12px;
+  padding: 19px;
 }
-.document .symbol { font-size: 28px; }
-.document h3 { margin: 13px 0 7px; overflow-wrap: anywhere; }
-.document p { color: #9da6b8; font-size: 13px; }
-.document button { margin-top: 8px; margin-right: 5px; }
-.secondary { background: #30384a; }
-.empty { color: #929bad; padding: 25px 0; }
-#fileInput { display: none; }
+.document h3 { overflow-wrap: anywhere; }
+.category { color: #a99cff; font-size: 13px; }
+.details { color: #9299a8; font-size: 12px; }
+.actions { display: flex; gap: 8px; margin-top: 15px; }
+.delete { background: #353b49; }
+#status { color: #a99cff; font-size: 14px; margin: 12px 0; }
+.empty { color: #9299a8; }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">Snap<span>Sort</span></div>
-  <div style="color:#a3aabc;font-size:13px">YOUR DOCUMENT SPACE</div>
-</header>
+<header>Snap<span>Sort</span></header>
 
 <main>
   <h1>Your documents, organized.</h1>
-  <p class="sub">Keep your important files in one simple place.</p>
+  <p class="subtitle">Find what matters. Keep everything in its place.</p>
 
   <section class="upload">
-    <div class="upload-icon">📁</div>
-    <h2>Add a document</h2>
-    <p style="color:#9da6b8">Choose a photo or PDF from your device.</p>
-    <button onclick="document.getElementById('fileInput').click()">
-      + Upload document
-    </button>
-    <input id="fileInput" type="file" accept="image/*,.pdf" multiple>
+    <h2>Upload your documents</h2>
+    <p class="subtitle">Choose photos or PDF files from your device.</p>
+    <input type="file" id="fileInput" accept="image/*,.pdf" multiple hidden>
+    <button onclick="document.getElementById('fileInput').click()">+ Add documents</button>
+    <div id="status">Your documents are stored in this browser.</div>
   </section>
 
-  <input id="search" placeholder="Search your documents...">
+  <input class="search" id="search" placeholder="Search your documents...">
 
-  <h2 class="section-title">Your documents</h2>
+  <h2>My documents</h2>
   <div class="grid" id="documents"></div>
 </main>
 
 <script>
-let files = [];
+const dbName = "SnapSortDatabase";
+let db;
 
-const fileInput = document.getElementById("fileInput");
-const search = document.getElementById("search");
-const documents = document.getElementById("documents");
+const categories = [
+  { name: "School", words: ["school", "homework", "class", "grade", "report"] },
+  { name: "Receipts", words: ["receipt", "purchase", "order", "invoice"] },
+  { name: "Personal", words: ["personal", "letter", "note"] },
+  { name: "Other", words: [] }
+];
 
-fileInput.addEventListener("change", event => {
-  for (const file of event.target.files) {
-    files.push({
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      date: new Date().toLocaleDateString(),
-      file: file
-    });
-  }
-  render();
-  fileInput.value = "";
-});
+function getCategory(name) {
+  const lower = name.toLowerCase();
+  return categories.find(c =>
+    c.words.some(word => lower.includes(word))
+  )?.name || "Other";
+}
 
-search.addEventListener("input", render);
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
 
-function render() {
-  documents.innerHTML = "";
-  const query = search.value.toLowerCase();
-
-  const filtered = files.filter(file =>
-    file.name.toLowerCase().includes(query)
-  );
-
-  if (!filtered.length) {
-    documents.innerHTML = '<p class="empty">No documents yet. Upload your first one!</p>';
-    return;
-  }
-
-  filtered.forEach((file, index) => {
-    const card = document.createElement("div");
-    card.className = "document";
-
-    const symbol = file.type === "application/pdf" ? "📕" : "🖼️";
-    const name = document.createElement("h3");
-    name.textContent = file.name;
-
-    const icon = document.createElement("div");
-    icon.className = "symbol";
-    icon.textContent = symbol;
-
-    const details = document.createElement("p");
-    details.textContent = "Added " + file.date + " · " +
-      (file.size / 1024).toFixed(0) + " KB";
-
-    const view = document.createElement("button");
-    view.textContent = "Open";
-    view.onclick = () => {
-      const url = URL.createObjectURL(file.file);
-      window.open(url, "_blank");
+    request.onupgradeneeded = event => {
+      const database = event.target.result;
+      if (!database.objectStoreNames.contains("documents")) {
+        database.createObjectStore("documents", {
+          keyPath: "id",
+          autoIncrement: true
+        });
+      }
     };
 
-    const remove = document.createElement("button");
-    remove.textContent = "Remove";
-    remove.className = "secondary";
-    remove.onclick = () => {
-      files.splice(files.indexOf(file), 1);
-      render();
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
     };
 
-    card.append(icon, name, details, view, remove);
-    documents.appendChild(card);
+    request.onerror = () => reject(request.error);
   });
 }
 
-render();
+function saveDocument(doc) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("documents", "readwrite");
+    transaction.objectStore("documents").add(doc);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+function getDocuments() {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("documents", "readonly");
+    const request = transaction.objectStore("documents").getAll();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function deleteDocument(id) {
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("documents", "readwrite");
+    transaction.objectStore("documents").delete(id);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+async function render() {
+  const all = await getDocuments();
+  const query = document.getElementById("search").value.toLowerCase();
+  const filtered = all.filter(doc =>
+    doc.name.toLowerCase().includes(query) ||
+    doc.category.toLowerCase().includes(query)
+  );
+
+  const container = document.getElementById("documents");
+  container.innerHTML = "";
+
+  if (!filtered.length) {
+    container.innerHTML = '<p class="empty">No documents found. Upload one to get started.</p>';
+    return;
+  }
+
+  filtered.forEach(doc => {
+    const card = document.createElement("div");
+    card.className = "document";
+
+    const title = document.createElement("h3");
+    title.textContent = doc.name;
+
+    const category = document.createElement("p");
+    category.className = "category";
+    category.textContent = doc.category;
+
+    const details = document.createElement("p");
+    details.className = "details";
+    details.textContent = new Date(doc.date).toLocaleDateString();
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const open = document.createElement("button");
+    open.textContent = "Open";
+    open.onclick = () => {
+      const url = URL.createObjectURL(doc.file);
+      const tab = window.open(url, "_blank");
+      if (!tab) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = doc.name;
+        link.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    };
+
+    const remove = document.createElement("button");
+    remove.textContent = "Delete";
+    remove.className = "delete";
+    remove.onclick = async () => {
+      if (confirm("Delete this document?")) {
+        await deleteDocument(doc.id);
+        render();
+      }
+    };
+
+    actions.append(open, remove);
+    card.append(title, category, details, actions);
+    container.appendChild(card);
+  });
+}
+
+document.getElementById("fileInput").addEventListener("change", async event => {
+  const files = Array.from(event.target.files);
+  const status = document.getElementById("status");
+
+  try {
+    for (const file of files) {
+      await saveDocument({
+        name: file.name,
+        category: getCategory(file.name),
+        date: Date.now(),
+        file: file
+      });
+    }
+    status.textContent = files.length + " document(s) saved!";
+    await render();
+  } catch (error) {
+    status.textContent = "Could not save documents. Check available browser storage.";
+    console.error(error);
+  }
+
+  event.target.value = "";
+});
+
+document.getElementById("search").addEventListener("input", render);
+
+openDatabase()
+  .then(render)
+  .catch(error => {
+    document.getElementById("status").textContent =
+      "Database could not be opened in this browser.";
+    console.error(error);
+  });
 </script>
 </body>
 </html>
