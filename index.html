@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnapSort — Document Organizer</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #10131b;
+  color: #f4f5f8;
+}
+header {
+  padding: 22px 7%;
+  border-bottom: 1px solid #292e3b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.logo { font-size: 24px; font-weight: 800; }
+.logo span { color: #8b7bff; }
+main { max-width: 1050px; margin: auto; padding: 42px 22px; }
+h1 { font-size: 36px; margin-bottom: 8px; }
+.sub { color: #969eaf; margin-bottom: 30px; }
+.upload {
+  border: 2px dashed #555078;
+  border-radius: 18px;
+  padding: 35px 20px;
+  text-align: center;
+  background: #191d29;
+  margin-bottom: 32px;
+}
+.upload-icon { font-size: 38px; }
+button {
+  background: #8878ff;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover { background: #7665ed; }
+input, select {
+  background: #202635;
+  border: 1px solid #353d50;
+  border-radius: 9px;
+  color: white;
+  padding: 12px;
+  font-size: 14px;
+}
+#search { width: 100%; margin-bottom: 22px; }
+.section-title { margin: 30px 0 15px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(210px,1fr));
+  gap: 15px;
+}
+.document {
+  background: #191e2a;
+  border: 1px solid #2c3343;
+  border-radius: 14px;
+  padding: 18px;
+}
+.document .symbol { font-size: 28px; }
+.document h3 { margin: 13px 0 7px; overflow-wrap: anywhere; }
+.document p { color: #9da6b8; font-size: 13px; }
+.document button { margin-top: 8px; margin-right: 5px; }
+.secondary { background: #30384a; }
+.empty { color: #929bad; padding: 25px 0; }
+#fileInput { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Snap<span>Sort</span></div>
+  <div style="color:#a3aabc;font-size:13px">YOUR DOCUMENT SPACE</div>
+</header>
+
+<main>
+  <h1>Your documents, organized.</h1>
+  <p class="sub">Keep your important files in one simple place.</p>
+
+  <section class="upload">
+    <div class="upload-icon">📁</div>
+    <h2>Add a document</h2>
+    <p style="color:#9da6b8">Choose a photo or PDF from your device.</p>
+    <button onclick="document.getElementById('fileInput').click()">
+      + Upload document
+    </button>
+    <input id="fileInput" type="file" accept="image/*,.pdf" multiple>
+  </section>
+
+  <input id="search" placeholder="Search your documents...">
+
+  <h2 class="section-title">Your documents</h2>
+  <div class="grid" id="documents"></div>
+</main>
+
+<script>
+let files = [];
+
+const fileInput = document.getElementById("fileInput");
+const search = document.getElementById("search");
+const documents = document.getElementById("documents");
+
+fileInput.addEventListener("change", event => {
+  for (const file of event.target.files) {
+    files.push({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      date: new Date().toLocaleDateString(),
+      file: file
+    });
+  }
+  render();
+  fileInput.value = "";
+});
+
+search.addEventListener("input", render);
+
+function render() {
+  documents.innerHTML = "";
+  const query = search.value.toLowerCase();
+
+  const filtered = files.filter(file =>
+    file.name.toLowerCase().includes(query)
+  );
+
+  if (!filtered.length) {
+    documents.innerHTML = '<p class="empty">No documents yet. Upload your first one!</p>';
+    return;
+  }
+
+  filtered.forEach((file, index) => {
+    const card = document.createElement("div");
+    card.className = "document";
+
+    const symbol = file.type === "application/pdf" ? "📕" : "🖼️";
+    const name = document.createElement("h3");
+    name.textContent = file.name;
+
+    const icon = document.createElement("div");
+    icon.className = "symbol";
+    icon.textContent = symbol;
+
+    const details = document.createElement("p");
+    details.textContent = "Added " + file.date + " · " +
+      (file.size / 1024).toFixed(0) + " KB";
+
+    const view = document.createElement("button");
+    view.textContent = "Open";
+    view.onclick = () => {
+      const url = URL.createObjectURL(file.file);
+      window.open(url, "_blank");
+    };
+
+    const remove = document.createElement("button");
+    remove.textContent = "Remove";
+    remove.className = "secondary";
+    remove.onclick = () => {
+      files.splice(files.indexOf(file), 1);
+      render();
+    };
+
+    card.append(icon, name, details, view, remove);
+    documents.appendChild(card);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
